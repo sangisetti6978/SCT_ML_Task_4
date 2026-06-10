@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hand Gesture Recognition | Rock Paper Scissors</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 32px;
+            padding: 30px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .sub {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 40px;
+        }
+
+        .cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            min-width: 280px;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .webcam-area,
+        .upload-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        video,
+        .upload-preview {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            border: 3px solid #667eea;
+            background: #f0f0f0;
+        }
+
+        .upload-preview {
+            height: 300px;
+            object-fit: cover;
+            display: none;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 600;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            transform: scale(1.02);
+            opacity: 0.95;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 20px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .gesture-name {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            background: #e0e0e0;
+            border-radius: 20px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 20px;
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 20px;
+        }
+
+        .graphs {
+            margin-top: 40px;
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+        }
+
+        .graphs h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .graph-img {
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .footer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 30px;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 800px) {
+            .container {
+                padding: 20px;
+            }
+
+            .cards {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>✋ Hand Gesture Recognition ✌️</h1>
+        <div class="sub">10 Gestures (Palm, Fist, L, OK, C, etc.) — powered by Deep Learning</div>
+
+        <div class="cards">
+            <!-- Live Webcam Card -->
+            <div class="card">
+                <h2>📸 Live Webcam</h2>
+                <div class="webcam-area">
+                    <video id="webcam" autoplay playsinline muted></video>
+                    <button id="toggleCam">▶ Start Camera</button>
+                    <div class="result" id="webcamResult">
+                        <div>🤔 Waiting for gesture ...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image Upload Card -->
+            <div class="card">
+                <h2>🖼️ Upload Image</h2>
+                <div class="upload-area">
+                    <input type="file" id="fileInput" accept="image/*">
+                    <img id="preview" class="upload-preview" alt="Preview">
+                    <button id="predictBtn">🔍 Predict Gesture</button>
+                    <div class="result" id="uploadResult">
+                        <div>⬆️ Upload an image first</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Training Graphs Section -->
+        <div class="graphs">
+            <h2>📈 Model Training Graphs</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;">
+                <div style="flex: 1; min-width: 280px;">
+                    <h3 style="color: #555; text-align: center;">Accuracy</h3>
+                    <img src="/static/training_accuracy.png" alt="Training Accuracy" class="graph-img"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                    <img src="/static/training_graphs.png" alt="Training Graphs" class="graph-img" style="display:none"
+                        onerror="this.style.display='none'">
+                </div>
+                <div style="flex: 1; min-width: 280px;">
+                    <h3 style="color: #555; text-align: center;">Loss</h3>
+                    <img src="/static/training_loss.png" alt="Training Loss" class="graph-img"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                    <img src="/static/training_graphs.png" alt="Training Graphs" class="graph-img" style="display:none"
+                        onerror="this.style.display='none'">
+                </div>
+            </div>
+        </div>
+        <div class="footer">
+            Real‑time gesture recognition | Model trained on leapGestRecog dataset
+        </div>
+    </div>
+
+    <script>
+        // -------------------- Webcam logic --------------------
+        const video = document.getElementById('webcam');
+        const toggleBtn = document.getElementById('toggleCam');
+        let stream = null;
+        let intervalId = null;
+
+        async function startCamera() {
+            if (stream) {
+                stopCamera();
+            }
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                await video.play();
+                toggleBtn.textContent = '⏹ Stop Camera';
+                // Start sending frames every 1 second
+                if (intervalId) clearInterval(intervalId);
+                intervalId = setInterval(sendWebcamFrame, 1000);
+            } catch (err) {
+                alert('Camera access denied or error: ' + err.message);
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+                video.srcObject = null;
+            }
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            toggleBtn.textContent = '▶ Start Camera';
+            document.getElementById('webcamResult').innerHTML = '<div>🤔 Camera stopped</div>';
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            if (stream && stream.active) {
+                stopCamera();
+            } else {
+                startCamera();
+            }
+        });
+
+        async function sendWebcamFrame() {
+            if (!stream || !stream.active) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const base64 = canvas.toDataURL('image/jpeg', 0.8);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: base64 })
+                });
+                const data = await response.json();
+                if (data.gesture) {
+                    const confidencePercent = (data.confidence * 100).toFixed(1);
+                    document.getElementById('webcamResult').innerHTML = `
+                    <div class="gesture-name">${getEmoji(data.gesture)} ${data.gesture}</div>
+                    <div class="confidence-bar"><div class="confidence-fill" style="width: ${confidencePercent}%;"></div></div>
+                    <div>Confidence: ${confidencePercent}%</div>
+                    <div style="margin-top: 15px; font-size: 0.85em; color: #666;">What the model sees (Skin Mask):</div>
+                    <img src="${data.debug_image}" style="width: 100px; height: 100px; border-radius: 8px; border: 1px solid #ccc; margin-top: 5px;">
+                `;
+                } else {
+                    document.getElementById('webcamResult').innerHTML = `<div>⚠️ Prediction error</div>`;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // -------------------- Upload image --------------------
+        const fileInput = document.getElementById('fileInput');
+        const previewImg = document.getElementById('preview');
+        const predictBtn = document.getElementById('predictBtn');
+        const uploadResultDiv = document.getElementById('uploadResult');
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    previewImg.src = event.target.result;
+                    previewImg.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+                uploadResultDiv.innerHTML = '<div>✅ Image loaded. Click "Predict".</div>';
+            }
+        });
+
+        predictBtn.addEventListener('click', async () => {
+            const file = fileInput.files[0];
+            if (!file) {
+                uploadResultDiv.innerHTML = '<div>⚠️ Please select an image first</div>';
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', file);
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                if (data.gesture) {
+                    const confidencePercent = (data.confidence * 100).toFixed(1);
+                    uploadResultDiv.innerHTML = `
+                    <div class="gesture-name">${getEmoji(data.gesture)} ${data.gesture}</div>
+                    <div class="confidence-bar"><div class="confidence-fill" style="width: ${confidencePercent}%;"></div></div>
+                    <div>Confidence: ${confidencePercent}%</div>
+                    <div style="margin-top: 15px; font-size: 0.85em; color: #666;">What the model sees (Skin Mask):</div>
+                    <img src="${data.debug_image}" style="width: 100px; height: 100px; border-radius: 8px; border: 1px solid #ccc; margin-top: 5px;">
+                `;
+                } else {
+                    uploadResultDiv.innerHTML = '<div>⚠️ Prediction failed</div>';
+                }
+            } catch (err) {
+                uploadResultDiv.innerHTML = '<div>❌ Server error</div>';
+            }
+        });
+
+        function getEmoji(gesture) {
+            const emojis = {
+                '01_palm': '🖐️',
+                '02_l': '👆',
+                '03_fist': '✊',
+                '04_fist_moved': '🤛',
+                '05_thumb': '👍',
+                '06_index': '☝️',
+                '07_ok': '👌',
+                '08_palm_moved': '👋',
+                '09_c': '🫴',
+                '10_down': '👇'
+            };
+            return emojis[gesture] || '✋';
+        }
+    </script>
+</body>
+
+</html>
